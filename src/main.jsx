@@ -1,53 +1,80 @@
 import React, { Suspense, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { Canvas, useFrame } from "@react-three/fiber";
-import { ContactShadows, Environment, Html, OrbitControls, useGLTF } from "@react-three/drei";
+import { Canvas } from "@react-three/fiber";
+import {
+  Environment,
+  Html,
+  OrbitControls,
+  useGLTF,
+  Bounds
+} from "@react-three/drei";
 import { Download, RotateCcw, Move3D, Sparkles, ArrowUpRight, Check } from "lucide-react";
 import "./style.css";
 
 const MODEL_URL = "/models/ivory-boucle-armchair.glb";
 
-function Model({ autoRotate }) {
-  const group = useRef(null);
+
+function Model() {
   const { scene } = useGLTF(MODEL_URL);
-  useFrame((_, delta) => {
-    if (group.current && autoRotate) group.current.rotation.y += delta * 0.18;
-  });
-  return <group ref={group}>
-    <primitive object={scene} />
-  </group>;
+
+  return <primitive object={scene} />;
 }
+
 
 function SceneContent({ autoRotate, resetKey }) {
   const controls = useRef(null);
+
   useEffect(() => {
-    if (controls.current) controls.current.reset();
+    if (controls.current) {
+      controls.current.reset();
+    }
   }, [resetKey]);
-  return <>
-    <ambientLight intensity={0.85} />
-    <directionalLight position={[3.5, 5, 4]} intensity={2.1} castShadow shadow-mapSize={[1024, 1024]} />
-    <Suspense fallback={<Html center><div className="loading-pill">Loading 3D model…</div></Html>}>
-      <Model autoRotate={autoRotate} />
-      <Environment preset="studio" />
-      <ContactShadows position={[0, 0.008, 0]} opacity={0.25} scale={3.5} blur={2.5} far={2} />
-    </Suspense>
-    <OrbitControls
-      ref={controls}
-      makeDefault
-      enablePan={false}
-      minDistance={1.65}
-      maxDistance={4.8}
-      minPolarAngle={0.35}
-      maxPolarAngle={Math.PI / 2.02}
-      target={[0, 0.58, 0]}
-      enableDamping
-      dampingFactor={0.07}
-    />
-  </>;
+
+  return (
+    <>
+      <ambientLight intensity={0.85} />
+
+      <directionalLight
+        position={[3.5, 5, 4]}
+        intensity={2.1}
+        castShadow={false}
+      />
+
+      <Suspense
+        fallback={
+          <Html center>
+            <div className="loading-pill">
+              Loading 3D model…
+            </div>
+          </Html>
+        }
+      >
+        <Environment preset="studio" />
+
+        <Bounds fit observe margin={1.4}>
+          <Model />
+        </Bounds>
+      </Suspense>
+
+      <OrbitControls
+        ref={controls}
+        makeDefault
+        autoRotate={false}
+        enablePan={false}
+        minDistance={0.6}
+        maxDistance={20}
+        minPolarAngle={0.03}
+        maxPolarAngle={Math.PI - 0.03}
+        enableDamping
+        dampingFactor={0.07}
+      />
+    </>
+  );
 }
 
+
 function App() {
-  const [autoRotate, setAutoRotate] = useState(true);
+  const [autoRotate, setAutoRotate] = useState(false);
   const [resetKey, setResetKey] = useState(0);
   const [downloaded, setDownloaded] = useState(false);
   const [modelReady, setModelReady] = useState(false);
@@ -105,7 +132,6 @@ function App() {
         </div>
         <div className="canvas-wrap">
           <Canvas
-            shadows
             camera={{ position: [2.55, 1.55, 2.7], fov: 37 }}
             dpr={[1, 1.5]}
             gl={{ antialias: true, alpha: false, powerPreference: "high-performance" }}
@@ -113,10 +139,16 @@ function App() {
             <color attach="background" args={["#efede6"]}/>
             <SceneContent autoRotate={autoRotate} resetKey={resetKey}/>
           </Canvas>
-          <div className="canvas-tools">
-            <button className={autoRotate ? "tool selected" : "tool"} onClick={() => setAutoRotate(v => !v)} aria-label="Toggle automatic rotation" title="Toggle automatic rotation"><RotateCcw size={16}/></button>
-            <button className="tool" onClick={() => setResetKey(v => v + 1)} aria-label="Reset view" title="Reset view"><Sparkles size={16}/></button>
-          </div>
+        <div className="canvas-tools">
+         <button
+          className="tool"
+          onClick={() => setResetKey(v => v + 1)}
+          aria-label="Reset view"
+          title="Reset view"
+          >
+         <RotateCcw size={16} />
+         </button>
+        </div>
           <div className="drag-hint"><Move3D size={14}/> DRAG TO ROTATE <b>·</b> SCROLL TO ZOOM</div>
           <div className="live-label"><span className="status-dot"/> LIVE 3D MODEL</div>
           {!modelReady && <div className="loading-overlay">Preparing the model…</div>}
