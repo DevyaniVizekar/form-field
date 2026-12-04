@@ -1,7 +1,7 @@
 
 <div align="center">
 
-# FORM & FIELD — 3D OBJECT STUDY
+# FORM & FIELD - 3D OBJECT STUDY
 
 ### Soft form. Quiet comfort.
 
